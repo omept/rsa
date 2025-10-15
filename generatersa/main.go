@@ -11,6 +11,7 @@ import (
 	"github.com/omept/rsa/checkerr"
 )
 
+// main generates RSA public and private keys and save them locally in PEM and Gob encoding
 func main() {
 	var reader = rand.Reader
 	bitSize := 2048

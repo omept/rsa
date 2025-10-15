@@ -1,5 +1,100 @@
 package main
 
+import (
+	"bytes"
+	"crypto/x509"
+	"encoding/pem"
+	"io"
+	"log"
+	"os"
+
+	"github.com/omept/rsa/checkerr"
+)
+
+// main loads locally saved PEM(public and privabte) and Gob encoding of a RSA key
 func main() {
+	loadPEMPrivatekey("private.pem")
+
+	// loadPEMPublickey("public.key")
+
+	// loadGobRSAkey("key.gob")
 
 }
+
+// func loadPEMPublickey(fileName string) {
+// 	file, err := os.Open(fileName)
+// 	checkerr.CheckError(err)
+// 	var memFile bytes.Buffer
+// 	var bucket [512]byte
+// 	for {
+// 		n, err := file.Read(bucket[:])
+// 		if n == 0 {
+// 			break
+// 		}
+// 		if err == io.EOF {
+// 			break
+// 		}
+
+// 		if err != nil {
+// 			log.Println("error: ", err.Error())
+// 		}
+// 		memFile.Write(bucket[:n])
+// 	}
+
+// 	key, err := x509.ParsePKCS1PublicKey(memFile.Bytes())
+
+// 	if err != nil {
+// 		log.Println("error: ", err.Error())
+// 	}
+// 	log.Println("loaded public.key Modulus: ", key.N.String())
+
+// }
+
+func loadPEMPrivatekey(fileName string) {
+	file, err := os.Open(fileName)
+	checkerr.CheckError(err)
+	var memFile bytes.Buffer
+	var bucket [512]byte
+	for {
+		n, err := file.Read(bucket[:])
+		if n == 0 {
+			break
+		}
+		if err == io.EOF {
+			memFile.Write(bucket[:n])
+			break
+		}
+
+		if err != nil {
+			log.Println("error: ", err.Error())
+			break
+		}
+
+		memFile.Write(bucket[:n])
+	}
+
+	decoded, _ := pem.Decode(memFile.Bytes())
+	if decoded == nil {
+		log.Fatalln("error loading bytes from pem decoding")
+	}
+
+	key, err := x509.ParsePKCS1PublicKey(decoded.Bytes)
+
+	if err != nil {
+		log.Fatalln("error: ", err)
+	}
+
+	log.Println("loaded private.key Modulus: ", key.N.String())
+
+}
+
+// func loadGobRSAkey(fileName string) {
+// 	file, err := os.Open(fileName)
+// 	checkerr.CheckError(err)
+// 	defer file.Close()
+// 	decoder := gob.NewDecoder(file)
+// 	var key rsa.PrivateKey
+// 	decoder.Decode(&key)
+// 	log.Println("loaded Gob file RSA private key  Modulus: ", key.N.String())
+
+// }
