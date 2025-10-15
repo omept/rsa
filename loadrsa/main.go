@@ -2,7 +2,9 @@ package main
 
 import (
 	"bytes"
+	"crypto/rsa"
 	"crypto/x509"
+	"encoding/gob"
 	"encoding/pem"
 	"io"
 	"log"
@@ -14,41 +16,44 @@ import (
 // main loads locally saved PEM(public and privabte) and Gob encoding of a RSA key
 func main() {
 	loadPEMPrivatekey("private.pem")
-
-	// loadPEMPublickey("public.key")
-
-	// loadGobRSAkey("key.gob")
+	loadPEMPublickey("public.key")
+	loadGobRSAkey("key.gob")
 
 }
 
-// func loadPEMPublickey(fileName string) {
-// 	file, err := os.Open(fileName)
-// 	checkerr.CheckError(err)
-// 	var memFile bytes.Buffer
-// 	var bucket [512]byte
-// 	for {
-// 		n, err := file.Read(bucket[:])
-// 		if n == 0 {
-// 			break
-// 		}
-// 		if err == io.EOF {
-// 			break
-// 		}
+func loadPEMPublickey(fileName string) {
+	file, err := os.Open(fileName)
+	checkerr.CheckError(err)
+	var memFile bytes.Buffer
+	var bucket [512]byte
+	for {
+		n, err := file.Read(bucket[:])
+		if n == 0 {
+			break
+		}
+		if err == io.EOF {
+			break
+		}
 
-// 		if err != nil {
-// 			log.Println("error: ", err.Error())
-// 		}
-// 		memFile.Write(bucket[:n])
-// 	}
+		if err != nil {
+			log.Println("error: ", err.Error())
+		}
+		memFile.Write(bucket[:n])
+	}
 
-// 	key, err := x509.ParsePKCS1PublicKey(memFile.Bytes())
+	decoded, _ := pem.Decode(memFile.Bytes())
+	if decoded == nil {
+		log.Fatalln("error loading bytes from pem decoding")
+	}
 
-// 	if err != nil {
-// 		log.Println("error: ", err.Error())
-// 	}
-// 	log.Println("loaded public.key Modulus: ", key.N.String())
+	key, err := x509.ParsePKCS1PublicKey(decoded.Bytes)
 
-// }
+	if err != nil {
+		log.Fatalln("error: ", err.Error())
+	}
+	log.Println("loaded public.key Modulus: ", key.N.String())
+
+}
 
 func loadPEMPrivatekey(fileName string) {
 	file, err := os.Open(fileName)
@@ -78,7 +83,7 @@ func loadPEMPrivatekey(fileName string) {
 		log.Fatalln("error loading bytes from pem decoding")
 	}
 
-	key, err := x509.ParsePKCS1PublicKey(decoded.Bytes)
+	key, err := x509.ParsePKCS1PrivateKey(decoded.Bytes)
 
 	if err != nil {
 		log.Fatalln("error: ", err)
@@ -88,13 +93,13 @@ func loadPEMPrivatekey(fileName string) {
 
 }
 
-// func loadGobRSAkey(fileName string) {
-// 	file, err := os.Open(fileName)
-// 	checkerr.CheckError(err)
-// 	defer file.Close()
-// 	decoder := gob.NewDecoder(file)
-// 	var key rsa.PrivateKey
-// 	decoder.Decode(&key)
-// 	log.Println("loaded Gob file RSA private key  Modulus: ", key.N.String())
+func loadGobRSAkey(fileName string) {
+	file, err := os.Open(fileName)
+	checkerr.CheckError(err)
+	defer file.Close()
+	decoder := gob.NewDecoder(file)
+	var key rsa.PrivateKey
+	decoder.Decode(&key)
+	log.Println("loaded Gob file RSA private key  Modulus: ", key.N.String())
 
-// }
+}
