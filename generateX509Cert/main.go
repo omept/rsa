@@ -26,7 +26,7 @@ func main() {
 
 	random := rand.Reader
 	privatePEMFile := os.Getenv("PRIVATE_PEM_FILE")
-	key := loadKey(privatePEMFile)
+	key := loadKey(privatePEMFile) // load generated RSA key
 	now := time.Now()
 	then := now.Add(time.Second * 60 * 60 * 24 * 365) // one year
 
@@ -35,6 +35,7 @@ func main() {
 	orgDNS1 := os.Getenv("ORG_DNS1")
 	orgDNS2 := os.Getenv("ORG_DNS2")
 
+	// set template for certificate creation
 	template := x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject: pkix.Name{
@@ -49,17 +50,20 @@ func main() {
 		IsCA:                  true,
 		DNSNames:              []string{orgDNS1, orgDNS2},
 	}
-	derBytes, err := x509.CreateCertificate(random, &template, &template, &key.PublicKey, &key)
-	checkerr.CheckError(err)
-	certCerFile, err := os.Create(fmt.Sprintf("%s.cer", orgCommonName))
-	checkerr.CheckError(err)
-	defer certCerFile.Close()
-	certCerFile.Write(derBytes)
 
+	// create the X.509 v3 certificate and write it to a file
+	certBytes, err := x509.CreateCertificate(random, &template, &template, &key.PublicKey, &key)
+	checkerr.CheckError(err)
+	certFile, err := os.Create(fmt.Sprintf("%s.cert", orgCommonName))
+	checkerr.CheckError(err)
+	defer certFile.Close()
+	certFile.Write(certBytes)
+
+	// write cert bytes to PEM (PRIVACY ENHANCED MAIL) encoding and write to a file
 	certPEMFile, err := os.Create(fmt.Sprintf("%s.cert.pem", orgCommonName))
 	checkerr.CheckError(err)
 	defer certPEMFile.Close()
-	block := pem.Block{Type: "CERTIFICATE", Bytes: derBytes}
+	block := pem.Block{Type: "CERTIFICATE", Bytes: certBytes}
 	pem.Encode(certPEMFile, &block)
 
 }
