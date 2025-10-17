@@ -10,20 +10,27 @@ import (
 	"log"
 	"os"
 
+	"github.com/joho/godotenv"
 	"github.com/omept/rsa/checkerr"
 )
 
-// main loads locally saved PEM(public and privabte) and Gob encoding of a RSA key
+// main loads locally saved PEM(public and private) and Gob encoding of a RSA key
 func main() {
-	loadPEMPrivatekey("private.pem")
-	loadPEMPublickey("public.key")
-	loadGobRSAkey("key.gob")
+	err := godotenv.Load()
+	checkerr.CheckError(err)
 
+	privatePEMFile := os.Getenv("PRIVATE_PEM_FILE")
+	publicKeyFile := os.Getenv("PUBLIC_KEY_FILE")
+	gobFile := os.Getenv("GOB_FILE")
+	loadPEMPrivatekey(privatePEMFile)
+	loadPEMPublickey(publicKeyFile)
+	loadGobRSAkey(gobFile)
 }
 
 func loadPEMPublickey(fileName string) {
 	file, err := os.Open(fileName)
 	checkerr.CheckError(err)
+	defer file.Close()
 	var memFile bytes.Buffer
 	var bucket [512]byte
 	for {
@@ -58,6 +65,7 @@ func loadPEMPublickey(fileName string) {
 func loadPEMPrivatekey(fileName string) {
 	file, err := os.Open(fileName)
 	checkerr.CheckError(err)
+	defer file.Close()
 	var memFile bytes.Buffer
 	var bucket [512]byte
 	for {

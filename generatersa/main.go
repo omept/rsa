@@ -8,19 +8,27 @@ import (
 	"encoding/pem"
 	"os"
 
+	"github.com/joho/godotenv"
 	"github.com/omept/rsa/checkerr"
 )
 
 // main generates RSA public and private keys and save them locally in PEM and Gob encoding
 func main() {
+	err := godotenv.Load()
+	checkerr.CheckError(err)
+
 	var reader = rand.Reader
 	bitSize := 2048
 	key, err := rsa.GenerateKey(reader, bitSize)
 	checkerr.CheckError(err)
 	publicKey := key.PublicKey
-	savePublicKey("public.key", publicKey)
-	savePrivateKey("private.pem", *key)
-	saveAsGob("key.gob", key)
+	privatePEMFile := os.Getenv("PRIVATE_PEM_FILE")
+	publicKeyFile := os.Getenv("PUBLIC_KEY_FILE")
+	gobFile := os.Getenv("GOB_FILE")
+
+	savePublicKey(publicKeyFile, publicKey)
+	savePrivateKey(privatePEMFile, *key)
+	saveAsGob(gobFile, key)
 }
 
 func savePublicKey(fileName string, pKey rsa.PublicKey) {
@@ -44,6 +52,7 @@ func savePrivateKey(fileName string, pKey rsa.PrivateKey) {
 func saveAsGob(fileName string, key any) {
 	outputFile, err := os.Create(fileName)
 	checkerr.CheckError(err)
+	defer outputFile.Close()
 	encoder := gob.NewEncoder(outputFile)
 	encoder.Encode(key)
 }
