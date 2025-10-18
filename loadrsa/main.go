@@ -44,6 +44,7 @@ func loadPEMPublickey(fileName string) {
 
 		if err != nil {
 			log.Println("error: ", err.Error())
+			break
 		}
 		memFile.Write(bucket[:n])
 	}

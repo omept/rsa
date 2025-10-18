@@ -29,7 +29,6 @@ func main() {
 	key := loadKey(privatePEMFile) // load generated RSA key
 	now := time.Now()
 	then := now.Add(time.Second * 60 * 60 * 24 * 365) // one year
-
 	orgCommonName := os.Getenv("ORG_COMMON_NAME")
 	orgName := os.Getenv("ORG_NAME")
 	orgDNS1 := os.Getenv("ORG_DNS1")
@@ -52,8 +51,9 @@ func main() {
 	}
 
 	// create the X.509 v3 certificate and write it to a file
-	certBytes, err := x509.CreateCertificate(random, &template, &template, &key.PublicKey, &key)
+	certBytes, err := x509.CreateCertificate(random, &template, &template, &key.PublicKey, key)
 	checkerr.CheckError(err)
+
 	certFile, err := os.Create(fmt.Sprintf("%s.cert", orgCommonName))
 	checkerr.CheckError(err)
 	defer certFile.Close()
